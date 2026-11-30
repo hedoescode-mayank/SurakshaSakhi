@@ -1,202 +1,218 @@
-# SurakshaSakhi — Voice-First Scam Fire Drill & Family Shield
+# SurakshaSakhi 🦅
 
-> **Hackathon Theme:** Everyday access for all  
-> **One-Sentence Pitch:** A consented, bilingual (**Hindi / Hinglish / English**) voice fire-drill and family shield that trains parents, grandparents, and first-time smartphone users to recognize pressure tactics and hang up before real scammers strike.
+**A voice-first scam fire drill that teaches families to hang up before the real scammer calls.**
 
-[Quick Start with Docker](#-running-with-docker-compose-zero-keys-required) · [Why Fire Drills](#-the-problem-why-warnings-fail-in-panic) · [Core Features](#-core-features--user-journeys) · [Architecture](#%EF%B8%8F-system-architecture) · [API Reference](#-api-endpoints) · [Demo Accounts](#-built-in-demo-accounts) · [Local Dev & Tests](#-local-development--automated-tests)
+**Theme:** Everyday access for all  
+**Languages:** Hindi · Hinglish · English  
+**Runs with:** `docker compose up --build` — no API keys, no `.env`
 
----
-
-## Judge Evaluation Quick-Check
-
-| Evaluation Criterion | What Is Working in This Repository |
-|---|---|
-| **Zero-Key Startup** | Runs cleanly with `docker compose up --build` — **no `.env` file or API keys required**. Local Bilingual NLP Engine, Web Speech voice I/O, SQLite, and WebSocket Companion Handset work out of the box. |
-| **Consent-First Family Safety** | Drills remain blocked until a family member grants explicit consent via `/consent/{token}` or voice confirmation. |
-| **Evidence-Grounded Behavioral Science** | Combines **Inoculation Theory** (4 escalating synthetic scam scripts) with an **Ebbinghaus Spaced Repetition** scheduler (`3 -> 7 -> 14 -> 30 -> 45` days). |
-| **3-Tier Live Voice Delivery** | (1) Interactive browser fire drill, (2) Real smartphone ringing over WebSocket via QR code (`/handset/{code}`), and (3) Optional Twilio PSTN telecom calls (`/api/telephony/*`). |
-| **Adaptive Senior Accessibility** | 5-step voice onboarding morphs UI density into **Guardian Command Mode**, **Saral Voice Mode (Senior)** (large touch targets + Hindi narration), or **Guided Shield Mode (Balanced)**. |
-| **Real Indian Case Grounding** | 40 documented news/cyber-police cases across **22 Indian states & UTs** mapped to **5 color-coded fraud categories** and official `NCRB 2024` / `MHA I4C 2024–2025` statistics. |
-| **Strict Anti-Harm Guardrails** | Never requests or stores real OTPs, UPI PINs, Aadhaar, or card numbers; automatic regex redaction + AI guidance disclaimer + zero false "all-clear" reassurances. |
+[Run it in 2 minutes](#-run-it-in-2-minutes) · [Try the demo](#try-the-demo-in-60-seconds) · [What's different](#-whats-different) · [Architecture](#-architecture) · [API](#-api-reference) · [Tests](#-tests)
 
 ---
 
-## Why SurakshaSakhi: The Problem & Behavioral Science
+## The problem
 
-### The Problem (Published Official Figures)
-Callers impersonating banks, FedEx/Customs courier desks, or CBI/Police officers (*"Digital Arrest"*) exploit panic, urgency, and secrecy (*"stay on video call, don't tell your family"*). Reading awareness pamphlets weeks earlier breaks down in the first 30 seconds of fear.
+Scammers posing as bank staff, courier/customs desks, or CBI/police (*"Digital Arrest"*) win by creating panic, urgency, and secrecy: *"Stay on the video call. Don't tell your family."*
+
+Awareness pamphlets fail because they are read weeks earlier, calmly. The scam happens in a 30-second window of fear, usually to a parent or grandparent who is least familiar with smartphones.
 
 | Metric | Figure | Source |
 |---|---|---|
-| **National Cybercrime Complaints (2025)** | **28.15 Lakh** (~Rs. 22,495 crore reported loss) | MHA / I4C NCRP Advisories |
-| **Registered Cybercrime FIRs (2024)** | **1,01,928** cases (72.6% financial fraud; Telangana 27,230, Karnataka 21,993, UP 11,073, Maharashtra 9,922) | NCRB Crime in India 2024 |
-| **Digital Arrest Reports (2024–2025)** | **1.81 Lakh+** reports (1,23,672 in 2024; 58,239 in 2025) | MHA / I4C Disclosures |
-| **Rapid Reporting Impact (`1930`)** | **Rs. 7,000+ Crore** frozen before withdrawal across 23+ lakh alerts | I4C 1930 Helpline Data |
-
-### How Fire Drills + Spaced Repetition Work
-Instead of passive tips, SurakshaSakhi applies **Psychological Inoculation Theory** and **Ebbinghaus Spaced Repetition** (`backend/app/spaced_repetition.py`):
-
-1. **Practice with Synthetic Dummy Tokens Only:** During a voice drill, callers pressure the user to share a clearly fake session code (e.g., `4920`) across 4 structured scenarios (`OTP_KYC_BLOCK`, `UPI_COLLECT_TRAP`, `FAKE_COURIER_CUSTOMS`, `DIGITAL_ARREST`, levels 1–4).
-2. **Immediate Calm Debrief ("Sakhi Reveal"):** Whether the family member refuses firmly, hesitates, or gives the dummy code, Sakhi steps in calmly in Hindi, Hinglish, or English to explain which exact manipulation trick was used.
-3. **Adaptive Ebbinghaus Scheduling:**
-   - **Passed** (refused / hung up): `+1` streak, `+14` immunity score, upgrades next scenario difficulty (`max Level 4`), schedules next drill in **`14 -> 30 -> 45` days** (capped at 60).
-   - **Hesitant** (delayed refusal): keeps streak & level, `+2` score, schedules a **`7`-day** reinforcement drill.
-   - **Failed** (shared synthetic code / stayed trapped): resets streak to `0`, `-15` score (floor `15`), drops difficulty toward Level 1, and schedules a gentle **`3`-day** refresher.
+| **Cybercrime complaints (2025)** | **28.15 lakh** (~₹22,495 crore reported loss) | MHA / I4C NCRP |
+| **Cybercrime FIRs (2024)** | **1,01,928** (72.6% financial fraud) | NCRB, Crime in India 2024 |
+| **"Digital Arrest" reports (2024–25)** | **1.81 lakh+** (1,23,672 in 2024; 58,239 in 2025) | MHA / I4C |
+| **Frozen via the 1930 helpline** | **₹7,000+ crore** across 23+ lakh alerts | I4C 1930 data |
 
 ---
 
-## Core Features & User Journeys
+## Our idea
 
-### 1. Duolingo-Style Onboarding & Adaptive Interfaces
-- **Emotional Editorial Home & Mascot (`AuthHomePage.tsx`, `EmotionalBanner.tsx`):** Features the **Garuda** guardian mascot, rotating Hindi/English urgency messages, interactive **Catch the Scammer** corner mascot (`Scammer.tsx`), Signup/Login with PBKDF2-HMAC-SHA256 authentication, and one-click Demo logins.
-- **Voice-First Persona Engine (`VoiceOnboarding.tsx`):** Asks 5 short bilingual questions (preferred language, age bracket, digital comfort, elderly family members, name) via Web Speech API or touch chips, then automatically selects one of three tailored interfaces:
-  - **Guardian Command Mode (`GuardianDashboard.tsx`):** Family protection progress, consent workflow, pending actions, spaced-repetition drill launcher, Real Cases India map, Live Scam Check, Drill Reports, and Garuda Certificate.
-  - **Saral Voice Mode — Senior (`SeniorDashboard.tsx`):** Oversized touch controls (`ui_scale: large`), built-in Hindi/English audio narration on cards, one-tap practice drill, and 1930 emergency card.
-  - **Guided Shield Mode — Balanced (`BalancedDashboard.tsx`):** Personal drill practice cards, streak tracker, and direct voice scam triage.
+**Practise the panic, safely.** A family member (with consent) receives a realistic but fake scam call. They are pressured to read out a clearly synthetic code. Whatever they do, Sakhi steps in calmly, in their own language, and explains exactly which manipulation trick was used. A spaced-repetition scheduler then brings the drill back at the right time.
 
-### 2. Consented Family Setup (`/consent/{token}`)
-- Guardians can add relatives by speaking naturally (*"Meri mummy Sunita ko add karo, umr 64, number 9820112233"*) via `/api/family/parse-voice` or using the structured form.
-- Every new family member starts with `consent_status: "pending"`. Fire drills are **blocked at the API layer** (`HTTP 403`) until consent is recorded via the dedicated `/consent/{token}` confirmation page or in-person voice confirmation.
+This is **psychological inoculation** (a weakened dose of the manipulation, in a safe setting) combined with **Ebbinghaus spaced repetition** ([`backend/app/spaced_repetition.py`](backend/app/spaced_repetition.py)).
 
-### 3. Three-Tier Live Scam Fire Drills
-- **Live Browser Call (`DrillCallModal.tsx`):** Synthesizes an Indian phone ringtone (`AudioContext`), runs a multi-turn bilingual voice conversation using browser speech recognition/synthesis (or quick reply chips), evaluates the response, and records a full debrief.
-- **Companion Smartphone Handset (`/handset/{code}`, `HandsetPage.tsx`):** Generates a live QR code (`qrcode`) for any family phone on the network. Opening `/handset/{session_code}` connects over WebSocket (`/ws/handset/{session_code}`) so a real second smartphone rings and speaks the drill live—zero telecom fees or keys needed.
-- **Twilio PSTN Calling (`backend/app/telephony.py`):** When `TWILIO_*` and `PUBLIC_BASE_URL` are configured, `/api/drills/start` places real outbound PSTN calls handled via `/api/telephony/twiml/{drill_id}` and `/api/telephony/gather/{drill_id}`.
+| Drill result | Streak | Score | Next difficulty | Next drill |
+|---|---|---|---|---|
+| ✅ **Passed** (refused / hung up) | `+1` | `+14` | Up (max Level 4) | `14 -> 30 -> 45` days (cap 60) |
+| 🟡 **Hesitant** (delayed refusal) | kept | `+2` | Same | `7` days |
+| ❌ **Failed** (shared the fake code) | reset to `0` | `−15` (floor 15) | Down toward Level 1 | `3` days |
 
-### 4. Real Indian Scam Cases & Interactive State Map (`RealCasesSection.tsx`)
-- Powered by `backend/app/real_cases_data.py` (`GET /api/real-cases`).
-- Displays national I4C/NCRB figures, an interactive **22-state & UT tile map of India** colored across **5 fraud categories** (`digital_arrest`, `investment_task`, `bank_kyc_otp`, `upi_collect`, `courier_customs`), **40 documented Indian scam cases**, a **5-point prevention guide**, and an interactive **"Suniye (Explain to Elders)"** audio narration mode.
-
-### 5. Live Scam Triage & Graceful Error Recovery (`LiveScamChecker.tsx`)
-- Speak or type what happened on a real suspicious call/message (`POST /api/scam-check/analyze`) or upload microphone audio (`POST /api/voice/transcribe` when Gemini is enabled).
-- Handles real-world senior voice edge cases cleanly:
-  - `speech_not_understood` — prompts calm retry when audio is blank or garbled
-  - `quiet_noise` — flags low confidence (`audio_confidence < 0.45`) and guides clearer retry
-  - `needs_clarification` — asks one targeted yes/no follow-up when clues are partial
-  - `completed` — classifies `"high"`, `"medium"`, or `"low"` risk; importantly, **"low" never displays a false "safe" clearance**—it renders **"Uncertain — Do Not Assume Safe"** and points to card-back verification, **1930**, and **cybercrime.gov.in**.
-
-### 6. Three-Level Garuda Family Shield Certificate (`GarudaCertificateSection.tsx`)
-Computed strictly from live SQLite state (`compute_garuda_certificate`):
-- **Level 1 (`Garuda Sachet Rakshak`):** Share SurakshaSakhi awareness (`POST /api/profiles/{profile_id}/share-awareness`).
-- **Level 2 (`Garuda Parivar Kavach`):** Add target family phone numbers (`target_phones` based on household size).
-- **Level 3 (`Maha Garuda Rakshak`):** Every added family phone has granted consent **and** at least 1 fire drill is completed; unlocks downloadable PNG certificate (`GARUDA-SS-*`) and printable view.
+**Four escalating scripts:** `OTP_KYC_BLOCK` → `UPI_COLLECT_TRAP` → `FAKE_COURIER_CUSTOMS` → `DIGITAL_ARREST`
 
 ---
 
-## 🐳 Running with Docker Compose (Zero Keys Required)
+## ⚡ Judge quick-check
 
-SurakshaSakhi is containerized with **two coordinated services** in [`docker-compose.yml`](docker-compose.yml) so judges and reviewers can launch the entire full-stack application in one command **with no `.env` file and no external API keys**.
+| Criterion | What works in this repo |
+|---|---|
+| **Zero-key startup** | One command (`docker compose up --build`). Local bilingual NLP engine, Web Speech voice I/O, SQLite, and WebSocket handset all work offline from any cloud key. |
+| **Consent-first safety** | Drills return `HTTP 403` until the family member consents via `/consent/{token}` or in-person voice confirmation. Enforced at the API layer, not just the UI. |
+| **Three ways to deliver a call** | Browser call → real second phone ringing over WebSocket (QR pairing at `/handset/{code}`) → optional Twilio PSTN. |
+| **Built for seniors** | 5-question voice onboarding picks one of three UIs: **Guardian Command**, **Saral Voice** (large targets, Hindi narration), or **Guided Shield**. |
+| **Grounded in real cases** | 40 documented Indian cases, 22 states/UTs, 5 fraud categories, `NCRB 2024` and `MHA/I4C` figures. |
+| **Anti-harm guardrails** | Never asks for or stores real OTP, UPI PIN, Aadhaar, or card numbers. Regex redaction, AI disclaimer, and no false "all-clear". |
+| **Tested** | 6 end-to-end `pytest` suites covering consent, scheduling, redaction, triage, and certificates. |
 
-### Prerequisites
-- **Docker Engine / Docker Desktop** with **Docker Compose v2** (`docker compose version`)
-- Ports **`3000`** (Frontend Nginx) and **`8000`** (FastAPI Backend) available on your machine
-- Modern browser (**Chrome** or **Edge** recommended on `http://localhost:3000` for native Web Speech API microphone support)
+---
 
-### Step-by-Step Launch
+## Try the demo in 60 seconds
 
-1. **Clone the repository and enter the project directory:**
-   ```bash
-   git clone https://github.com/hedoescode-mayank/SurakshaSakhi.git
-   cd SurakshaSakhi
-   ```
+1. Open [http://localhost:3000](http://localhost:3000) and click **Aarav Verma (Guardian)** (`aarav@surakshasakhi.in` / `sakhi123`).
+2. Note **Shanta Dadi** is pending. Try starting her drill and watch it get blocked (`HTTP 403`) until consent is given.
+3. Start a drill for **Sunita Verma** (consent granted). Use the mic (Chrome/Edge) or the quick-reply chips. Share the fake code on purpose and read the **Sakhi Reveal** debrief.
+4. Open the QR code in the drill modal on a second phone (`/handset/{code}`) and watch it ring and speak the drill live over WebSocket.
+5. Go to **Live Scam Check**, test `"someone says I'm under digital arrest"` (high risk) and an ambiguous prompt to verify the **`Uncertain — Do Not Assume Safe`** guard on low-risk results.
+6. Log out (profile menu) and click **Kamla Devi (Senior Mode)** (`kamla@surakshasakhi.in` / `sakhi123`) to see the **Saral Voice** UI.
 
-2. **Start both services (no `.env` file needed):**
-   ```bash
-   docker compose up --build
-   ```
-   *(To run in the background instead, run `docker compose up -d --build`.)*
+---
 
-3. **Wait for the backend healthcheck:**
-   - `surakshasakhi-backend` builds `python:3.12-slim`, initializes SQLite at `/app/data/surakshasakhi.db`, seeds the demo accounts (`aarav@surakshasakhi.in` and `kamla@surakshasakhi.in`), and passes `GET /api/health`.
-   - `surakshasakhi-frontend` builds the React + TypeScript bundle on `node:22-alpine` and starts `nginx:1.27-alpine` only after `backend` reports `service_healthy`.
+## 🔥 What's different
 
-4. **Open the application:**
-   - **Web App:** [http://localhost:3000](http://localhost:3000)
-   - **Backend API & Swagger Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
-   - **Health Endpoint:** [http://localhost:8000/api/health](http://localhost:8000/api/health)
+- **Practice, not pamphlets.** Fire drills build a reflex (*"hang up, call 1930"*) rather than just passive knowledge.
+- **Consent is a hard gate.** Family safety tools can themselves feel invasive, so no drill runs without recorded consent.
+- **Works on a ₹0 budget.** No telecom fees or API keys required. A second phone on the same network becomes the "scammer's phone".
+- **Designed for the person most at risk.** Hindi narration, oversized controls, voice input, and graceful recovery from blank, noisy, or garbled speech.
+- **Honest about uncertainty.** A `"low"` risk result never says `"safe"`. It states **`Uncertain — Do Not Assume Safe`** and points to the number on the back of the bank card, **1930**, and **cybercrime.gov.in**.
 
-### How the Containers Communicate
-- [`frontend/nginx.conf`](frontend/nginx.conf) serves the compiled SPA on port `80` (mapped to host `3000`) and automatically proxies:
-  - `/api/*` -> `http://backend:8000/api/`
-  - `/ws/*` -> `http://backend:8000/ws/` (with WebSocket `Upgrade` headers for live Companion Handset ringing)
-- Persistent SQLite state lives in the named Docker volume **`sakhi_data:/app/data`**, so your created families, drill logs, consent states, and Garuda certificates persist across restarts.
+---
 
-### Useful Docker Management Commands
+## Core features
+
+### 1. Adaptive, voice-first onboarding
+Five short bilingual questions (language, age bracket, digital comfort, elderly family, name), answered by voice or touch chips, select the interface:
+
+| Mode | For | Highlights |
+|---|---|---|
+| **Guardian Command** | Adult children | Family progress, consent workflow, drill launcher, real-cases map, live scam check, reports, Garuda certificate |
+| **Saral Voice (Senior)** | Parents and grandparents | `ui_scale: large`, Hindi/English audio on every card, one-tap practice, `1930` emergency card |
+| **Guided Shield (Balanced)** | Confident users | Personal drills, streak tracker, direct voice triage |
+
+### 2. Consented family setup
+Add relatives naturally (*"Meri mummy Sunita ko add karo, umr 64, number 9820112233"*) via `POST /api/family/parse-voice`, or via the form. Every member starts as `consent_status: "pending"`.
+
+### 3. Live scam triage with error recovery
+Speak, type, or upload audio to `POST /api/scam-check/analyze`. Handled states: `speech_not_understood`, `quiet_noise` (`audio_confidence < 0.45`), `needs_clarification` (one targeted yes/no question), and `completed` (`high` / `medium` / `low`).
+
+### 4. Real Indian cases and state map
+`GET /api/real-cases` powers an interactive **22-state/UT tile map** across five categories (`digital_arrest`, `investment_task`, `bank_kyc_otp`, `upi_collect`, `courier_customs`), **40 documented cases**, a **5-point prevention guide**, and a **"Suniye"** audio mode for elders.
+
+### 5. Garuda Family Shield certificate
+Computed from live database state, not self-reported:
+
+| Level | Title | Requirement |
+|---|---|---|
+| **1** | **Garuda Sachet Rakshak** | Share SurakshaSakhi awareness |
+| **2** | **Garuda Parivar Kavach** | Add the target family phone numbers |
+| **3** | **Maha Garuda Rakshak** | Every added family phone has consented and `>= 1` drill completed. Unlocks a downloadable PNG certificate |
+
+---
+
+## 🛡 Safety, privacy and non-harm
+
+- **Synthetic codes only.** Drills use a fake 4-digit code (`1000`–`9999`) generated per session.
+- **Automatic redaction** ([`backend/app/safety.py`](backend/app/safety.py)): 12–16 digit card/Aadhaar patterns and spoken OTP/PIN/CVV/MPIN digits are stored as `[REDACTED-SENSITIVE-NUMBER]` / `[REDACTED-CODE]`.
+- **Transparent AI labelling:** Every assessment states *"AI-generated educational guidance — not an official bank, police, or telecom verification."*
+- **No false all-clear** under any input.
+- **Consent enforced server-side** (`HTTP 403` when pending).
+
+<a id="known-limitations"></a>
+
+## ⚠️ Known limitations
+
+- **Browser speech recognition** works best in Chrome/Edge. On a LAN IP over plain HTTP, Chrome blocks the mic, so use `localhost`, an HTTPS tunnel, or the tap chips (ringtone and audio playback still work).
+- **The default engine** is a deterministic rule-based bilingual NLP. Google Gemini is optional and only enhances conversation and audio transcription.
+- **Triage is educational guidance**, not official bank, police, or telecom verification.
+- **SQLite** is used for zero-setup portability. A multi-tenant production rollout would need a managed database and stronger session/rate-limiting controls.
+
+---
+
+## 🐳 Run it in 2 minutes
+
+**Prerequisites:** Docker with Compose v2, free ports `3000` and `8000`, Chrome or Edge.
+
+```bash
+git clone https://github.com/hedoescode-mayank/SurakshaSakhi.git
+cd SurakshaSakhi
+docker compose up --build
+```
+
+| What | URL |
+|---|---|
+| **Web app** | [http://localhost:3000](http://localhost:3000) |
+| **Swagger docs** | [http://localhost:8000/docs](http://localhost:8000/docs) |
+| **Health check** | [http://localhost:8000/api/health](http://localhost:8000/api/health) |
+
+On first boot the backend initializes SQLite inside the `sakhi_data:/app/data` volume, seeds two demo accounts, and passes its health check. The frontend (Nginx) starts only after the backend is healthy and proxies `/api/*` and `/ws/*` to `http://backend:8000`.
+
+### Demo accounts
+
+| Persona | Login | Password | Mode | Pre-loaded scenario |
+|---|---|---|---|---|
+| **Aarav Verma** | `aarav@surakshasakhi.in` | `sakhi123` | `guardian` | 3 elders: Sunita (`granted`, Lv 2), Harish (`granted`, 2-day refresher due), Shanta Dadi (`pending`, drills blocked) |
+| **Kamla Devi** | `kamla@surakshasakhi.in` | `sakhi123` | `senior` | Large UI, Hindi narration, instant practice, and `1930` SOS |
+
+<details>
+<summary><b>Docker commands and troubleshooting</b></summary>
 
 | Action | Command |
 |---|---|
-| Build & run in foreground | `docker compose up --build` |
-| Build & run detached | `docker compose up -d --build` |
-| Check running services & health status | `docker compose ps` |
-| Stream live backend + frontend logs | `docker compose logs -f` |
-| Stop containers (keep SQLite data) | `docker compose down` |
-| Stop containers & wipe SQLite volume to reset demo data | `docker compose down -v` |
-| Run backend pytest suite inside container | `docker compose exec backend pytest -v` |
+| Run detached | `docker compose up -d --build` |
+| Service health | `docker compose ps` |
+| Live logs | `docker compose logs -f` |
+| Stop (keep data) | `docker compose down` |
+| Stop and reset demo data | `docker compose down -v` |
+| Run tests in container | `docker compose exec backend pytest -v` |
 
-### Docker Troubleshooting
-- **Docker daemon not running:** Start Docker Desktop / `dockerd` before running `docker compose up --build`.
-- **Port `3000` or `8000` already in use:** Stop conflicting local dev servers or adjust `"3000:80"` / `"8000:8000"` in [`docker-compose.yml`](docker-compose.yml).
-- **Microphone not prompting on Companion Phone over HTTP LAN:** Chrome blocks `getUserMedia` / Web Speech API on non-HTTPS LAN IPs (`http://192.168.x.x:3000`); on the companion handset, use `http://localhost:3000` on desktop or an HTTPS tunnel (`PUBLIC_BASE_URL` / ngrok / Cloudflare Tunnel), or use the built-in tap chips inside `/handset/{code}` (audio ringtone and playback still work over HTTP).
+- **Docker not running:** Start Docker Desktop / `dockerd`.
+- **Port in use:** Change `"3000:80"` / `"8000:8000"` in [`docker-compose.yml`](docker-compose.yml).
+- **Mic blocked on companion phone:** See [Known limitations](#known-limitations).
+- **Persistence:** Data persists in the named Docker volume `sakhi_data:/app/data`.
 
----
+</details>
 
-## Optional `.env` Configuration (Cloud LLM & Twilio PSTN)
+<details>
+<summary><b>Optional: enable Gemini and real Twilio calls</b></summary>
 
-Everything works without `.env` via the built-in bilingual NLP engine. To optionally enable **Google Gemini** (`google-genai`) or **real outbound Twilio PSTN calls**, copy [`.env.example`](.env.example) to `.env` before running `docker compose up --build`:
+Everything works without these. To enable them, run `cp .env.example .env` before `docker compose up --build`.
 
-```bash
-cp .env.example .env
-```
-
-| Variable | Purpose | Behavior When Unset / Placeholder |
+| Variable | Purpose | If unset |
 |---|---|---|
-| `GEMINI_API_KEY` | Optional Google Gemini API key for enhanced conversational turns & audio transcription (`/api/voice/transcribe`) | Uses deterministic Local Bilingual Hindi/Hinglish/English Engine |
-| `GEMINI_MODEL` | Gemini model ID | Defaults to `gemini-2.5-flash` |
-| `TWILIO_ACCOUNT_SID` | Twilio account SID for outbound telecom drills | Reports Twilio unconfigured; use Browser Call or Companion Handset QR |
-| `TWILIO_AUTH_TOKEN` | Twilio auth token | Disabled |
-| `TWILIO_PHONE_NUMBER` | Verified Twilio caller number | Disabled |
-| `PUBLIC_BASE_URL` | Public HTTPS URL for Twilio TwiML webhooks (`/api/telephony/*`) | Disabled |
-| `DATABASE_PATH` | SQLite file path inside backend (`docker-compose.yml` sets `/app/data/surakshasakhi.db`) | Defaults to `./data/surakshasakhi.db` locally (`/tmp/surakshasakhi.db` on Vercel) |
+| `GEMINI_API_KEY` | Richer conversation and audio transcription (`POST /api/voice/transcribe`) | Local bilingual engine |
+| `GEMINI_MODEL` | Model ID | `gemini-2.5-flash` |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_PHONE_NUMBER` | Real outbound PSTN drills | Use Browser Call or QR Handset |
+| `PUBLIC_BASE_URL` | Public HTTPS URL for Twilio webhooks | Twilio disabled |
+| `DATABASE_PATH` | SQLite path | `./data/surakshasakhi.db` (`/tmp/...` on Vercel) |
+
+</details>
 
 ---
 
-## Built-In Demo Accounts
-
-The database initializer (`seed_demo_data` in [`backend/app/database.py`](backend/app/database.py)) seeds two ready-to-explore accounts automatically on first boot (no registration required—just click the Demo buttons on the home page or sign in manually):
-
-| Persona | Email / Identifier | Password | Interface Mode | Pre-Loaded Scenario |
-|---|---|---|---|---|
-| **Guardian Command** (`Aarav Verma`) | `aarav@surakshasakhi.in` | `sakhi123` | `guardian` | Manages 3 elders: Sunita (`granted`, Lv 2), Harish (`granted`, missed last drill cue -> 2-day refresher due), and Shanta Dadi (`pending` consent -> blocks drills until approved; unlocks Level 3 Garuda Certificate once done). |
-| **Senior Saral Voice** (`Kamla Devi`) | `kamla@surakshasakhi.in` | `sakhi123` | `senior` | `ui_scale: large`, auto Hindi narration, simplified high-contrast tactile controls, instant practice & 1930 SOS. |
-
----
-
-## System Architecture
+## 🏗 Architecture
 
 ```mermaid
 flowchart LR
     subgraph Client ["Browser & Companion Devices (:3000)"]
         UI["React 18 + TypeScript + Vite SPA<br/>(Guardian / Senior / Balanced UI)"]
-        Speech["Web Speech API & AudioContext<br/>(Ringtone + Bilingual Voice)"]
-        Phone["Companion Smartphone (/handset/code)<br/>(Paired via QR Code)"]
-        Consent["Elder Consent Page (/consent/token)"]
+        Speech["Web Speech API & AudioContext"]
+        Phone["Companion Phone (/handset/code)<br/>(QR paired)"]
+        Consent["Consent Page (/consent/token)"]
     end
 
-    subgraph Proxy ["Nginx Reverse Proxy (Docker)"]
-        Nginx["/api/* & /ws/* Proxy"]
+    subgraph Proxy ["Nginx (Docker)"]
+        Nginx["/api/* & /ws/* proxy"]
     end
 
     subgraph Backend ["FastAPI Backend (:8000)"]
-        API["REST + WebSocket Server<br/>(backend/app/main.py)"]
-        NLP["Bilingual Scam & Triage Engine<br/>(backend/app/ai_engine.py)"]
+        API["REST + WebSocket<br/>(main.py)"]
+        NLP["Bilingual Scam & Triage Engine<br/>(ai_engine.py)"]
         SR["Ebbinghaus Scheduler<br/>(spaced_repetition.py)"]
         Safety["PII Redaction & Guardrails<br/>(safety.py)"]
-        DB[("SQLite Volume<br/>sakhi_data:/app/data")]
+        DB[("SQLite volume")]
     end
 
-    subgraph Optional ["Optional Cloud Integrations"]
-        Gemini["Google Gemini API<br/>(google-genai)"]
-        Twilio["Twilio PSTN / TwiML<br/>(Real Phone Calls)"]
+    subgraph Optional ["Optional Integrations"]
+        Gemini["Google Gemini"]
+        Twilio["Twilio PSTN"]
     end
 
     UI <--> Speech
@@ -208,128 +224,85 @@ flowchart LR
     API <--> SR
     API <--> Safety
     API <--> DB
-    NLP -.->|If GEMINI_API_KEY set| Gemini
-    API -.->|If TWILIO_* set| Twilio
+    NLP -.->|if GEMINI_API_KEY| Gemini
+    API -.->|if TWILIO_*| Twilio
 ```
 
-### Project Directory Layout
+**Stack:** React 18 · TypeScript · Vite · FastAPI · SQLite · WebSocket · Web Speech API · Nginx · Docker Compose (optional: Google Gemini, Twilio)
+
+<details>
+<summary><b>Project layout</b></summary>
 
 ```text
 .
-├── docker-compose.yml               # Zero-key multi-container orchestration (backend + nginx frontend)
-├── .env.example                     # Optional env template (Gemini & Twilio)
-├── vercel.json                      # Vercel SPA + Python serverless deployment config
-├── requirements.txt                 # Root serverless Python dependencies
-├── api/
-│   └── index.py                     # Vercel serverless FastAPI entrypoint
+├── docker-compose.yml               # backend + nginx frontend
+├── .env.example                     # optional Gemini & Twilio
+├── vercel.json, api/index.py        # optional serverless deploy
+├── requirements.txt                 # serverless Python dependencies
 ├── backend/
-│   ├── Dockerfile                   # Python 3.12-slim backend container
-│   ├── requirements.txt             # Backend Python dependencies (incl. pytest, uvicorn)
+│   ├── Dockerfile
+│   ├── requirements.txt
 │   ├── app/
-│   │   ├── main.py                  # FastAPI REST endpoints, auth, consent, WebSocket hub, certificate logic
-│   │   ├── database.py              # SQLite schema, PBKDF2 hashing, safe migrations, demo seed data
-│   │   ├── ai_engine.py             # Bilingual Hindi/Hinglish/English parser, drill AI & scam triage
-│   │   ├── scam_patterns.py         # 4 structured Indian scam drill scripts & keyword patterns
-│   │   ├── spaced_repetition.py     # Ebbinghaus interval & difficulty progression engine
-│   │   ├── real_cases_data.py       # 40 documented cases, 22-state India map, I4C/NCRB stats, 5-point guide
-│   │   ├── safety.py                # Regex redaction (Aadhaar/card/real OTP/PIN) + AI disclaimers
-│   │   ├── telephony.py             # WebSocket HandsetHub & Twilio TwiML builders
-│   │   └── config.py                # Placeholder-aware optional configuration loader
-│   └── tests/
-│       └── test_api.py              # End-to-end FastAPI TestClient suite (6 test suites)
+│   │   ├── main.py                  # REST, auth, consent, WebSocket hub, certificate logic
+│   │   ├── database.py              # schema, PBKDF2 hashing, migrations, demo seed
+│   │   ├── ai_engine.py             # Hindi/Hinglish/English parser, drill AI, triage
+│   │   ├── scam_patterns.py         # 4 drill scripts & keyword patterns
+│   │   ├── spaced_repetition.py     # Ebbinghaus scheduler
+│   │   ├── real_cases_data.py       # 40 cases, 22-state map, I4C/NCRB stats
+│   │   ├── safety.py                # redaction + disclaimers
+│   │   ├── telephony.py             # HandsetHub & Twilio TwiML
+│   │   └── config.py                # optional configuration detection
+│   └── tests/test_api.py            # 6 pytest suites
 ├── frontend/
-│   ├── Dockerfile                   # Node 22 build stage -> Nginx 1.27 Alpine runtime
-│   ├── nginx.conf                   # SPA routing + /api and /ws WebSocket proxy
-│   ├── index.html                   # Google Fonts (Playfair Display, DM Sans, Noto Sans Devanagari, Roboto Mono)
-│   ├── public/assets/               # Garuda pixel-art mascot, Scammer interactive GIFs, hero visuals
-│   └── src/
-│       ├── App.tsx                  # Auth bootstrap, profile switcher, routes (/consent, /handset)
-│       ├── api.ts                   # Typed REST client
-│       ├── types.ts                 # Shared TypeScript interfaces
-│       ├── utils/voice.ts           # Web Speech API STT/TTS + synthesized ringtone & tactile clicks
-│       ├── styles/clay.css          # Warm parchment editorial styling, focus rings, reduced motion, Senior scaling
-│       └── components/
-│           ├── AuthHomePage.tsx             # Emotional story landing + Garuda mascot + Login/Signup + Demo buttons
-│           ├── VoiceOnboarding.tsx          # 5-step Duolingo-style voice persona wizard
-│           ├── GuardianDashboard.tsx        # Family protection dashboard, consent actions, drill launcher, tabs
-│           ├── SeniorDashboard.tsx          # Saral Voice high-contrast large UI mode
-│           ├── BalancedDashboard.tsx        # Guided Shield personal training mode
-│           ├── DrillCallModal.tsx           # Live Browser Voice Call + QR Companion Handset + Sakhi Reveal
-│           ├── HandsetPage.tsx              # Standalone companion smartphone WebSocket dialer (/handset/{code})
-│           ├── ConsentPage.tsx              # Dedicated family consent confirmation page (/consent/{token})
-│           ├── RealCasesSection.tsx         # 22-state India map, 5 color-coded fraud filters, 40 real cases
-│           ├── LiveScamChecker.tsx          # Real-attack voice triage + error recovery flows
-│           ├── GarudaCertificateSection.tsx # 3-level Garuda progress + downloadable HTML5 Canvas PNG badge
-│           ├── EmotionalBanner.tsx          # Rotating anti-scam family reminder banner
-│           ├── Scammer.tsx / Scammer.css    # Interactive corner Catch-the-Scammer mascot
-│           └── BrandLogos.tsx               # Garuda brand mark & SVG identity
-└── docs/
-    ├── generate_pitch_deck.py       # Reproducible generator script for hackathon PDF deck
-    ├── SurakshaSakhi_Pitch_Deck.pdf # 8-slide Round 2 presentation deck
-    └── YOUTUBE_DEMO_SCRIPT.md       # Under-3-minute demo recording script
+│   ├── Dockerfile, nginx.conf
+│   └── src/ (App.tsx, api.ts, types.ts, utils/voice.ts, styles/clay.css, components/*)
+└── docs/ (SurakshaSakhi_Pitch_Deck.pdf, generate_pitch_deck.py, YOUTUBE_DEMO_SCRIPT.md)
 ```
+
+</details>
 
 ---
 
-## API Endpoints
+## 🔌 API reference
 
-Interactive Swagger docs are served at **`http://localhost:8000/docs`** (local/Docker backend).
+Interactive docs at [http://localhost:8000/docs](http://localhost:8000/docs).
 
-| Group | Method & Path | Purpose |
+| Group | Endpoints | Purpose |
 |---|---|---|
-| **Auth** | `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/demo-login`, `GET /api/auth/me`, `POST /api/auth/logout` | PBKDF2-SHA256 user accounts, session tokens, instant Guardian/Senior demo sign-in |
-| **System & Cases** | `GET /api/health`, `GET /api/real-cases` | Runtime capability status (`gemini_configured`, `twilio_configured`), 40 cases, 22-state map & NCRB/I4C stats |
-| **Onboarding & Profiles** | `POST /api/onboarding/parse-step`, `GET /api/profiles`, `POST /api/profiles`, `POST /api/profiles/{id}/share-awareness`, `GET /api/profiles/{id}/dashboard` | Bilingual onboarding parser, adaptive UI persona creation, Level 1 awareness unlock, dashboard snapshot |
-| **Family & Consent** | `POST /api/family/parse-voice`, `POST /api/family/members`, `GET /api/consent/{token}`, `POST /api/consent/{token}/confirm` | Voice/form member creation and consent gate enforcement |
-| **Fire Drills** | `POST /api/drills/start`, `GET /api/drills/by-code/{code}`, `POST /api/drills/{id}/turn`, `POST /api/drills/{id}/answer` | Launches browser/QR handset/Twilio drill, evaluates multi-turn dialogue, computes Ebbinghaus schedule |
-| **Telephony & WS** | `POST /api/telephony/twiml/{drill_id}`, `POST /api/telephony/gather/{drill_id}`, `WS /ws/handset/{session_code}` | Twilio TwiML webhooks and live Companion Smartphone WebSocket signaling |
-| **Live Triage & STT** | `POST /api/scam-check/analyze`, `POST /api/voice/transcribe` | Real-attack risk triage with clarification/noise recovery + optional Gemini audio transcription |
+| **Auth** | `POST /api/auth/signup` · `login` · `demo-login` · `logout` · `GET /api/auth/me` | PBKDF2-SHA256 accounts, session tokens, demo sign-in |
+| **System** | `GET /api/health` · `GET /api/real-cases` | Capability flags; 40 cases, state map, stats |
+| **Onboarding** | `POST /api/onboarding/parse-step` · `GET/POST /api/profiles` · `POST /api/profiles/{id}/share-awareness` · `GET /api/profiles/{id}/dashboard` | Bilingual parser, persona creation, Level 1 unlock, dashboard |
+| **Family & consent** | `POST /api/family/parse-voice` · `POST /api/family/members` · `GET /api/consent/{token}` · `POST /api/consent/{token}/confirm` | Member creation and consent gate |
+| **Drills** | `POST /api/drills/start` · `GET /api/drills/by-code/{code}` · `POST /api/drills/{id}/turn` · `POST /api/drills/{id}/answer` | Launch drill, multi-turn dialogue, schedule update |
+| **Telephony** | `POST /api/telephony/twiml/{id}` · `POST /api/telephony/gather/{id}` · `WS /ws/handset/{code}` | Twilio webhooks, live handset signalling |
+| **Triage** | `POST /api/scam-check/analyze` · `POST /api/voice/transcribe` | Risk triage with recovery; optional Gemini STT |
 
 ---
 
-## Local Development & Automated Tests
+## ✅ Tests
 
-If you prefer running without Docker:
-
-### 1. Backend + Automated Tests (`pytest`)
 ```bash
-cd backend
-pip install -r requirements.txt
-python -m pytest -v
-uvicorn app.main:app --reload --port 8000
+cd backend && pip install -r requirements.txt && python -m pytest -v
 ```
 
-**Automated Test Coverage (`backend/tests/test_api.py` — 6 end-to-end test suites):**
-1. `test_health_starts_without_secret_keys` — verifies zero-key boot capability flags & default scenario load.
-2. `test_voice_onboarding_adapts_guardian_vs_senior` — verifies Hindi/Hinglish/English NLP morphing into `guardian` vs `senior` UI modes.
-3. `test_family_consent_and_spaced_repetition_drill_flow` — verifies drills return `403` before consent, pass once consented, redact accidental sensitive numbers, and adjust intervals (`14` days on pass, `3` days on fail).
-4. `test_scam_checker_error_recovery_and_triage` — verifies `speech_not_understood`, `quiet_noise`, `needs_clarification`, `high` risk detection, Aadhaar redaction, and uncertain non-false-clearance guard.
-5. `test_auth_and_three_level_garuda_certificate` — verifies signup/login tokens and progression through Level 1 -> Level 2 -> Level 3 Garuda Shield.
-6. `test_real_cases_archive_and_state_map` — verifies 40 documented cases, 22-state India map entries, 5 fraud categories, and prevention tips.
+| # | Test | Verifies |
+|---|---|---|
+| 1 | `test_health_starts_without_secret_keys` | Boots with zero keys |
+| 2 | `test_voice_onboarding_adapts_guardian_vs_senior` | Hindi/Hinglish/English → correct UI mode |
+| 3 | `test_family_consent_and_spaced_repetition_drill_flow` | `403` before consent, redaction, 14-day pass / 3-day fail intervals |
+| 4 | `test_scam_checker_error_recovery_and_triage` | Noise/clarification states, high-risk detection, Aadhaar redaction, no false all-clear |
+| 5 | `test_auth_and_three_level_garuda_certificate` | Signup/login and Level 1 → 3 progression |
+| 6 | `test_real_cases_archive_and_state_map` | 40 cases, 22 states, 5 categories, prevention tips |
 
-### 2. Frontend (`Vite + React + TypeScript`)
-```bash
-cd frontend
-npm install
-npm run dev      # http://localhost:3000 (Vite proxies /api and /ws to localhost:8000)
-npm run build    # Strict TypeScript check + production bundle
-```
-
-### 3. Serverless Deployment (Vercel)
-[`vercel.json`](vercel.json) + [`api/index.py`](api/index.py) + [`requirements.txt`](requirements.txt) configure Vercel to serve the Vite bundle cleanly while routing `/api/*` requests to the FastAPI ASGI app (`DATABASE_PATH` defaults to `/tmp/surakshasakhi.db` on Vercel).
+**Frontend dev (no Docker):** `cd frontend && npm install && npm run dev` (port `3000`, proxies `/api` and `/ws` to `:8000`) · `npm run build` for strict TypeScript check + production bundle.
 
 ---
 
-## Safety, Privacy & Non-Harm Rules
+## 📎 Presentation materials
 
-- **Zero Real Credential Harvesting:** Drills strictly use synthetic dummy codes (`1000`–`9999` generated per session).
-- **Automatic PII Redaction (`backend/app/safety.py`):** 12–16 digit card/Aadhaar patterns and spoken OTP/PIN/CVV/MPIN digits are automatically scrubbed from saved transcripts as `[REDACTED-SENSITIVE-NUMBER]` / `[REDACTED-CODE]`.
-- **Transparent AI Labeling:** Every risk assessment explicitly states *"AI-generated educational guidance — not an official bank, police, or telecom verification."*
-- **No False All-Clear:** Ambiguous calls are never marked "100% safe"—users are guided to call the official number printed on the back of their bank card, dial **1930**, or report at **cybercrime.gov.in**.
+- **8-Slide Hackathon Pitch Deck:** [`docs/SurakshaSakhi_Pitch_Deck.pdf`](docs/SurakshaSakhi_Pitch_Deck.pdf) (generated from [`docs/generate_pitch_deck.py`](docs/generate_pitch_deck.py))
+- **YouTube Demo Script (< 3 min):** [`docs/YOUTUBE_DEMO_SCRIPT.md`](docs/YOUTUBE_DEMO_SCRIPT.md)
 
 ---
 
-## Hackathon Presentation Artifacts
-
-- **Pitch Deck PDF (8 Slides):** [`docs/SurakshaSakhi_Pitch_Deck.pdf`](docs/SurakshaSakhi_Pitch_Deck.pdf) (regenerable via [`docs/generate_pitch_deck.py`](docs/generate_pitch_deck.py))
-- **YouTube Demo Walkthrough Script:** [`docs/YOUTUBE_DEMO_SCRIPT.md`](docs/YOUTUBE_DEMO_SCRIPT.md)
+> **Educational Tool Notice:** SurakshaSakhi is an AI-assisted scam awareness and fire-drill training tool, not an official bank, police, or telecom verification service. **In a real cyber fraud emergency, dial `1930` or report at [`cybercrime.gov.in`](https://cybercrime.gov.in).**
